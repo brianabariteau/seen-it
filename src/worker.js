@@ -1,5 +1,5 @@
-const columns = 'id, sport, league, team1, team2, game_date AS date, notes, revision';
-const insertColumns = 'owner_id, id, sport, league, team1, team2, game_date, notes, match_key';
+const columns = 'id, sport, league, team1, team2, game_date AS date, notes, revision, status, watched_on AS watchedOn, planned_on AS plannedOn';
+const insertColumns = 'owner_id, id, sport, league, team1, team2, game_date, notes, match_key, status, watched_on, planned_on';
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -9,9 +9,10 @@ function gameValues(game) {
   return [game.sport, game.league, game.team1, game.team2, game.date, game.notes, matchKey(game)];
 }
 
-async function gameList(db, owner) {
-  const { results } = await db.prepare(`SELECT ${columns} FROM watched_games WHERE owner_id = ? AND deleted = 0`)
-    .bind(owner).all();
+async function gameList(db, owner, includePlanned) {
+  const { results } = await db.prepare(`SELECT ${columns} FROM watched_games
+    WHERE owner_id = ? AND deleted = 0 AND (? = 1 OR status <> 'planned')`)
+    .bind(owner, Number(includePlanned)).all();
   return results;
 }
 
@@ -19,13 +20,15 @@ async function conflict(db, owner, game) {
   const duplicate = await db.prepare(`SELECT ${columns} FROM watched_games
     WHERE owner_id = ? AND match_key = ? AND id <> ? AND deleted = 0`)
     .bind(owner, matchKey(game), game.id).first();
+  if (duplicate?.status === 'planned') return json({ error: 'This game is already planned. Open Calendar to mark it as seen.' }, 409);
   if (duplicate) return json({ error: 'This game is already in your log.', duplicate }, 409);
   return json({ error: 'This entry changed in another browser. Reopen it to see the latest version.' }, 409);
 }
 
 async function handleGames(request, url, db, owner) {
+  const includePlanned = url.searchParams.get('view') === 'all';
   if (request.method === 'GET' && url.pathname === '/api/games') {
-    return json({ games: await gameList(db, owner) });
+    return json({ games: await gameList(db, owner, includePlanned) });
   }
   if (request.method !== 'POST' || !['/api/games', '/api/games/import'].includes(url.pathname)) {
     return json({ error: 'Route unavailable.' }, 404);
@@ -57,11 +60,11 @@ async function handleGames(request, url, db, owner) {
     const skipRemoved = input.legacy === true;
     const statements = games.map(game => db.prepare(`INSERT INTO watched_games (${insertColumns})
       SELECT ?, COALESCE((SELECT ? FROM watched_games WHERE owner_id = ? AND id = ? AND deleted = 1 AND ? = 0), ?),
-        ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (
         SELECT 1 FROM watched_games WHERE owner_id = ? AND match_key = ? AND (deleted = 0 OR ? = 1)
       ) ON CONFLICT DO NOTHING`)
       .bind(owner, crypto.randomUUID(), owner, game.id, Number(skipRemoved), game.id,
-        ...gameValues(game), owner, matchKey(game), Number(skipRemoved)));
+        ...gameValues(game), game.status, game.watchedOn, game.plannedOn, owner, matchKey(game), Number(skipRemoved)));
     const results = await db.batch(statements);
     return json({ added: results.reduce((total, result) => total + result.meta.changes, 0) });
   }
@@ -73,8 +76,9 @@ async function handleGames(request, url, db, owner) {
   if (input.action === 'remove') {
     if (typeof input.id !== 'string' || !input.id || input.id.length > 100) return json({ error: 'Invalid game.' }, 400);
     const result = await db.prepare(`UPDATE watched_games SET deleted = 1, league = '', team1 = '', team2 = '',
-      notes = '', revision = revision + 1 WHERE owner_id = ? AND id = ? AND revision = ? AND deleted = 0`)
-      .bind(owner, input.id, input.revision).run();
+      notes = '', watched_on = NULL, planned_on = NULL, revision = revision + 1
+      WHERE owner_id = ? AND id = ? AND revision = ? AND deleted = 0 AND (? = 1 OR status <> 'planned')`)
+      .bind(owner, input.id, input.revision, Number(includePlanned)).run();
     if (!result.meta.changes) {
       const stillActive = await db.prepare('SELECT id FROM watched_games WHERE owner_id = ? AND id = ? AND deleted = 0')
         .bind(owner, input.id).first();
@@ -86,19 +90,24 @@ async function handleGames(request, url, db, owner) {
     catch (error) { return json({ error: error.message }, 400); }
     if (input.action === 'create') {
       const result = await db.prepare(`INSERT INTO watched_games (${insertColumns})
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`)
-        .bind(owner, game.id, ...gameValues(game)).run();
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`)
+        .bind(owner, game.id, ...gameValues(game), game.status, game.watchedOn, game.plannedOn).run();
       if (!result.meta.changes) return conflict(db, owner, game);
     } else {
+      // Preserve viewing details when a browser still has the previous editor open.
+      const status = input.game.status === undefined ? null : game.status;
       const result = await db.prepare(`UPDATE watched_games SET sport = ?, league = ?, team1 = ?, team2 = ?,
-        game_date = ?, notes = ?, match_key = ?, revision = revision + 1
-        WHERE owner_id = ? AND id = ? AND revision = ? AND deleted = 0 AND NOT EXISTS (
+        game_date = ?, notes = ?, match_key = ?, status = COALESCE(?, status),
+        watched_on = CASE WHEN ? IS NULL THEN watched_on ELSE ? END, planned_on = ?, revision = revision + 1
+        WHERE owner_id = ? AND id = ? AND revision = ? AND deleted = 0
+        AND (? IS NOT NULL OR (status <> 'planned' AND (watched_on IS NULL OR watched_on >= ?))) AND NOT EXISTS (
           SELECT 1 FROM watched_games WHERE owner_id = ? AND match_key = ? AND id <> ? AND deleted = 0
-        )`).bind(...gameValues(game), owner, game.id, input.revision, owner, matchKey(game), game.id).run();
+        )`).bind(...gameValues(game), status, status, game.watchedOn, game.plannedOn, owner, game.id, input.revision,
+          status, game.date, owner, matchKey(game), game.id).run();
       if (!result.meta.changes) return conflict(db, owner, game);
     }
   }
-  return json({ games: await gameList(db, owner) });
+  return json({ games: await gameList(db, owner, includePlanned) });
 }
 
 export default {
