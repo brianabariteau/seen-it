@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111c1a">
+  <meta name="description" content="A personal watch log for hockey and soccer games.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23ffb55e'/%3E%3Cpath d='m10 20 7 7 13-14' fill='none' stroke='%23111c1a' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>Seen It | Game Log</title>
+  <style>
+    :root { color-scheme: light; --ink:#14201c; --muted:#58645d; --bg:#f6f5ef; --paper:#fffefa; --line:#dedfd5; --accent:#ffb55e; --forest:#203830; --dark:#111c1a; --radius:17px; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); }
+    button, input, select, textarea { font:inherit; }
+    button { cursor:pointer; }
+    button, input, select, textarea, summary { -webkit-tap-highlight-color:transparent; }
+    :focus-visible { outline:3px solid #8e541b; outline-offset:3px; }
+    [hidden] { display:none !important; }
+    .icon { width:20px; height:20px; flex:none; vertical-align:middle; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .wrap { width:min(1120px, calc(100% - 64px)); margin-inline:auto; }
+    .topbar { background:var(--dark); color:#f7f6ef; }
+    .topbar .wrap { min-height:70px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .brand { display:flex; align-items:center; gap:10px; font-size:22px; font-weight:850; letter-spacing:-.065em; }
+    .brand-mark { display:grid; place-items:center; height:34px; width:34px; border-radius:8px; background:var(--accent); color:var(--ink); }
+    .brand-mark .icon { width:22px; height:22px; stroke-width:2.6; }
+    .top-label { color:#c3cbc0; font-size:11px; letter-spacing:.17em; text-transform:uppercase; font-weight:750; }
+    main { padding-top:31px; }
+    .hero { position:relative; isolation:isolate; overflow:hidden; border-radius:22px; background:#20382e; color:#f9f7ee; padding:38px 42px 40px; min-height:257px; }
+    .hero::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, #20382e 23%, #20382e00 82%); }
+    .field-art { position:absolute; z-index:-2; width:570px; height:auto; top:-5px; right:-46px; color:#98bd9b; opacity:.34; transform:rotate(-13deg); }
+    .eyebrow { display:flex; align-items:center; gap:9px; font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+    .hero .eyebrow { color:var(--accent); }
+    .eyebrow-dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+    h1 { margin:13px 0 9px; font-size:clamp(42px, 6vw, 76px); line-height:.99; letter-spacing:-.075em; font-weight:850; }
+    .hero p { max-width:405px; margin:14px 0 24px; color:#e1e8dc; line-height:1.55; }
+    .button { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:9px; min-height:43px; padding:9px 15px; border:1px solid transparent; background:var(--accent); color:var(--ink); font-size:14px; font-weight:770; white-space:nowrap; }
+    .button:hover { background:#ffc681; }
+    .button.secondary { background:var(--paper); border-color:var(--line); }
+    .button.secondary:hover, .icon-button:hover { background:#efefe6; }
+    .button.danger { background:#9b3d2a; color:white; }
+    .button.danger:hover { background:#803120; }
+    .stats { display:grid; grid-template-columns:repeat(3, 1fr); border:1px solid var(--line); border-radius:var(--radius); background:var(--paper); margin:17px 0 36px; }
+    .stat { display:flex; gap:13px; align-items:center; padding:15px 19px; }
+    .stat + .stat { border-left:1px solid var(--line); }
+    .stat-icon { display:grid; place-items:center; width:40px; height:40px; flex:none; border-radius:10px; background:#e9efe7; color:#315244; }
+    .stat:first-child .stat-icon { color:#704318; background:#ffedd7; }
+    .stat-label { display:block; font-size:12px; color:var(--muted); font-weight:650; }
+    .stat strong { display:block; line-height:1.05; font-weight:800; font-size:25px; letter-spacing:-.06em; }
+    .section-head { display:flex; justify-content:space-between; align-items:end; gap:14px; margin-bottom:16px; }
+    h2 { margin:5px 0 0; font-size:clamp(28px, 4vw, 39px); font-weight:820; line-height:1.05; letter-spacing:-.06em; }
+    .section-head .eyebrow, .footer-label { color:#5a685c; }
+    .backup { position:relative; }
+    .backup summary { list-style:none; cursor:pointer; }
+    .backup summary::-webkit-details-marker { display:none; }
+    .backup-menu { display:grid; gap:4px; position:absolute; z-index:1; top:calc(100% + 6px); right:0; width:160px; padding:6px; border:1px solid var(--line); border-radius:11px; background:var(--paper); box-shadow:0 10px 26px #111c1a17; }
+    .backup-menu button { min-height:37px; border:0; background:transparent; color:var(--ink); text-align:left; border-radius:6px; padding:6px 9px; }
+    .backup-menu button:hover { background:var(--bg); }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .filters { display:flex; gap:4px; flex:none; padding:4px; border-radius:11px; background:#e9eae2; }
+    .filter { border:0; border-radius:8px; padding:8px 13px; background:transparent; color:var(--muted); min-height:38px; font-size:13px; font-weight:740; white-space:nowrap; }
+    .filter:hover { color:var(--ink); }
+    .filter[aria-pressed='true'] { background:var(--paper); color:var(--ink); box-shadow:0 1px 3px #111c1a13; }
+    .search { display:flex; align-items:center; gap:9px; width:min(100%, 360px); padding:0 12px; border:1px solid var(--line); border-radius:10px; background:var(--paper); color:var(--muted); }
+    .search:focus-within { outline:2px solid #8e541b; outline-offset:2px; }
+    .search input { width:100%; min-height:44px; border:0; outline:0; background:transparent; color:var(--ink); font-size:14px; }
+    .empty { border:1px dashed #c9cdc0; border-radius:var(--radius); min-height:229px; background:#fbfaf5; display:grid; place-items:center; text-align:center; padding:26px 18px; }
+    .empty-mark { margin:0 auto 10px; width:43px; height:43px; background:#e9efe7; color:#315244; border-radius:12px; display:grid; place-items:center; }
+    .empty h3 { margin:0 0 4px; font-size:19px; letter-spacing:-.035em; }
+    .empty p { margin:0 0 14px; color:var(--muted); font-size:14px; }
+    .empty .button { min-height:37px; }
+    .games { padding:0; margin:0; list-style:none; display:grid; gap:8px; }
+    .game { padding:15px 18px; border:1px solid var(--line); border-radius:12px; background:var(--paper); display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:13px; }
+    .game-meta { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--muted); font-weight:650; }
+    .game h3 { margin:3px 0 0; font-size:17px; letter-spacing:-.025em; overflow-wrap:anywhere; }
+    .game p { margin:4px 0 0; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; }
+    .game-actions { display:flex; gap:3px; }
+    .icon-button { display:grid; place-items:center; border:0; border-radius:8px; color:var(--muted); background:transparent; height:39px; width:39px; }
+    footer.wrap { margin-top:28px; padding:16px 0 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
+    .footer-label { font-size:10px; letter-spacing:.15em; font-weight:800; text-transform:uppercase; }
+    dialog { color:var(--ink); width:min(520px, calc(100% - 28px)); max-height:calc(100% - 28px); padding:23px; border:1px solid var(--line); border-radius:18px; background:var(--paper); box-shadow:0 20px 80px #08120e45; }
+    dialog::backdrop { background:#101d18a3; }
+    .dialog-head { display:flex; justify-content:space-between; align-items:start; gap:12px; margin-bottom:17px; }
+    .dialog-head h2 { font-size:30px; }
+    .dialog-head p, #delete-message { font-size:14px; margin:6px 0 0; color:var(--muted); }
+    .form-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px 11px; }
+    .span { grid-column:1/-1; }
+    .form-grid label { display:grid; gap:5px; align-content:start; font-size:13px; font-weight:700; }
+    .form-grid input, .form-grid select, .form-grid textarea { border:1px solid #cdd0c3; border-radius:8px; background:white; color:var(--ink); width:100%; min-height:43px; padding:8px 9px; font-size:14px; }
+    .form-grid textarea { resize:vertical; }
+    .optional { color:var(--muted); font-weight:450; }
+    .notice { border-radius:8px; padding:10px 12px; background:#fce5cb; color:#632e11; margin:12px 0 0; font-size:14px; }
+    .dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:19px; }
+    .toast { position:fixed; z-index:3; right:20px; bottom:20px; max-width:min(400px, calc(100% - 40px)); margin:0; padding:12px 16px; border-radius:10px; background:var(--dark); color:white; box-shadow:0 5px 22px #111c1a33; font-size:14px; }
+    .visually-hidden { position:absolute; height:1px; width:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+    @media (max-width:660px) {
+      .wrap { width:calc(100% - 32px); }
+      .topbar .wrap { min-height:60px; }
+      main { padding-top:17px; }
+      .hero { padding:28px 21px; }
+      .field-art { right:-265px; top:0; }
+      .stats { margin-bottom:25px; }
+      .stat { padding:12px 8px; gap:6px; }
+      .stat-icon { width:31px; height:31px; border-radius:8px; }
+      .stat-icon .icon { width:17px; height:17px; }
+      .stat strong { font-size:20px; }
+      .stat-label { font-size:11px; }
+      .toolbar { flex-wrap:wrap; }
+      .search { width:100%; }
+      .game { padding:11px; gap:8px; }
+      .game-actions { gap:0; }
+      .game-actions .icon-button { width:35px; }
+    }
+    @media (max-width:355px) {
+      .stat { justify-content:center; }
+      .stat-icon { display:none; }
+      .game > .stat-icon { display:none; }
+      .game { grid-template-columns:minmax(0, 1fr) auto; }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></symbol>
+    <symbol id="i-puck" viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="8" ry="4"/><path d="M4 9v5c0 2.2 3.6 4 8 4s8-1.8 8-4V9"/></symbol>
+    <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4.5h-5L8 11l4-3Zm0 0V3m4 8 4.5-1.5m-6 6 3 3.5m-8-3.5-3 3.5M8 11 3.5 9.5"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5M12 3v12m-4-4 4 4 4-4"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 6 4 4m-13 9 4.5-1 10-10a2.8 2.8 0 0 0-4-4l-10 10L5 19Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <header class="topbar"><div class="wrap">
+    <div class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Seen It.</div>
+    <span class="top-label">Personal game log</span>
+  </div></header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <svg class="field-art" viewBox="0 0 580 320" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <rect x="26" y="35" width="522" height="250" rx="65"/><rect x="34" y="43" width="506" height="234" rx="57"/>
+        <path d="M79 47v226m417-226v226M194 43v234m192-234v234M290 43v234"/>
+        <circle cx="290" cy="160" r="50"/><circle cx="290" cy="160" r="4" fill="currentColor"/>
+        <circle cx="132" cy="105" r="32"/><circle cx="132" cy="215" r="32"/>
+        <circle cx="447" cy="105" r="32"/><circle cx="447" cy="215" r="32"/>
+        <path d="M80 140a20 20 0 0 1 0 40m416-40a20 20 0 0 0 0 40"/>
+      </svg>
+      <span class="eyebrow"><span class="eyebrow-dot"></span>Hockey &amp; Soccer</span>
+      <h1 id="hero-title">Have I seen this game?</h1>
+      <p>Keep track of the games you’ve watched so you can pick your next one with confidence.</p>
+      <button class="button" type="button" data-add><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Log a game</button>
+    </section>
+
+    <section class="stats" aria-label="Watched game totals">
+      <div class="stat"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-log"/></svg></span><div><strong id="count-all">0</strong><span class="stat-label">Total watched</span></div></div>
+      <div class="stat"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-puck"/></svg></span><div><strong id="count-hockey">0</strong><span class="stat-label">Hockey</span></div></div>
+      <div class="stat"><span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-ball"/></svg></span><div><strong id="count-soccer">0</strong><span class="stat-label">Soccer</span></div></div>
+    </section>
+
+    <section aria-labelledby="log-title">
+      <div class="section-head">
+        <div><span class="eyebrow">The archive</span><h2 id="log-title">Watched games</h2></div>
+        <details class="backup" id="backup">
+          <summary class="button secondary"><svg class="icon" aria-hidden="true"><use href="#i-backup"/></svg>Backup</summary>
+          <div class="backup-menu"><button type="button" id="export">Export games</button><button type="button" id="import">Import backup</button></div>
+        </details>
+        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+      </div>
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="Filter by sport">
+          <button class="filter" data-sport="all" aria-pressed="true" type="button">All games</button>
+          <button class="filter" data-sport="Hockey" aria-pressed="false" type="button">Hockey</button>
+          <button class="filter" data-sport="Soccer" aria-pressed="false" type="button">Soccer</button>
+        </div>
+        <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="visually-hidden">Search watched games</span><input id="search" type="search" placeholder="Search teams, leagues, or dates…" autocomplete="off"></label>
+      </div>
+      <p id="result-count" class="visually-hidden" aria-live="polite"></p>
+      <ul class="games" id="games" aria-label="Watched games" hidden></ul>
+      <div class="empty" id="empty"><div>
+        <span class="empty-mark"><svg class="icon" aria-hidden="true"><use href="#i-log"/></svg></span>
+        <h3 id="empty-title">No games logged yet</h3><p id="empty-copy">Add a game you’ve watched to start your history.</p>
+        <button class="button secondary" type="button" id="empty-action">Log your first game</button>
+      </div></div>
+    </section>
+  </main>
+
+  <footer class="wrap"><span class="footer-label">Seen It. / Game Log</span><span id="sync-status" role="status">Connecting to your account…</span></footer>
+  <p class="toast" id="toast" role="status" hidden></p>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="game-form">
+      <div class="dialog-head">
+        <div><h2 id="editor-title">Log a game</h2><p>Use the date the game was played to tell rematches apart.</p></div>
+        <button class="icon-button" type="button" data-close="editor" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="form-grid">
+        <label>Sport<select name="sport" autofocus><option>Hockey</option><option>Soccer</option></select></label>
+        <label>League<input name="league" maxlength="60" list="leagues" placeholder="e.g. NHL" required><datalist id="leagues"></datalist></label>
+        <label>Team 1<input name="team1" maxlength="80" placeholder="e.g. Maple Leafs" required></label>
+        <label>Team 2<input name="team2" maxlength="80" placeholder="e.g. Canadiens" required></label>
+        <label class="span">Game date<input type="date" name="date" min="1800-01-01" max="9999-12-31" required></label>
+        <label class="span"><span>Notes <span class="optional">(optional)</span></span><textarea name="notes" rows="2" maxlength="500" placeholder="A moment you want to remember…"></textarea></label>
+      </div>
+      <p id="form-notice" class="notice" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close="editor">Cancel</button><button class="button" type="submit">Save watched game</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <h2 id="delete-title">Remove this game?</h2>
+    <p id="delete-message"></p>
+    <form method="dialog" class="dialog-actions"><button class="button secondary" value="cancel" autofocus>Cancel</button><button class="button danger" value="remove">Remove game</button></form>
+  </dialog>
+
+  <script src="app.js?v=3" defer></script>
+</body>
+</html>
