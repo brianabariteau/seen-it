@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1794240000000,
+      "tag": "0000_watched_games",
+      "breakpoints": true
+    }
+  ]
+}
