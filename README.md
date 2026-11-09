@@ -1,6 +1,6 @@
 # Seen It
 
-Seen It is a personal watch log for hockey and soccer. Search past games by team, league, or date, and get a warning if a matchup is already in your log.
+Seen It is a personal watch log for hockey and soccer. Search past games by team, league, or date, and get a warning if a matchup is already in your log. Use Calendar to plan games and mark them as watched live or on a later date.
 
 ## Run it locally
 
