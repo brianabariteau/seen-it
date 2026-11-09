@@ -6,8 +6,21 @@ import { fileURLToPath } from 'node:url';
 await import('./build.mjs');
 const { default: worker } = await import('./dist/server/index.js');
 const sqlite = new DatabaseSync(fileURLToPath(new URL('.seen-it-dev.sqlite', import.meta.url)));
-if (!sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'watched_games'").get()) {
-  sqlite.exec(await readFile(new URL('drizzle/0000_watched_games.sql', import.meta.url), 'utf8'));
+const journal = JSON.parse(await readFile(new URL('drizzle/meta/_journal.json', import.meta.url), 'utf8'));
+const { user_version: version } = sqlite.prepare('PRAGMA user_version').get();
+const hasExistingLog = sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'watched_games'").get();
+const applied = version || Number(Boolean(hasExistingLog));
+for (const { idx, tag } of journal.entries.slice(applied)) {
+  const sql = await readFile(new URL(`drizzle/${tag}.sql`, import.meta.url), 'utf8');
+  sqlite.exec('BEGIN');
+  try {
+    sqlite.exec(sql);
+    sqlite.exec(`PRAGMA user_version = ${idx + 1}`);
+    sqlite.exec('COMMIT');
+  } catch (error) {
+    sqlite.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 const DB = {
