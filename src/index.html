@@ -23,7 +23,11 @@
     .brand { display:flex; align-items:center; gap:10px; font-size:22px; font-weight:850; letter-spacing:-.065em; }
     .brand-mark { display:grid; place-items:center; height:34px; width:34px; border-radius:8px; background:var(--accent); color:var(--ink); }
     .brand-mark .icon { width:22px; height:22px; stroke-width:2.6; }
-    .top-label { color:#c3cbc0; font-size:11px; letter-spacing:.17em; text-transform:uppercase; font-weight:750; }
+    .top-nav { display:flex; gap:5px; }
+    .top-nav a { display:inline-flex; align-items:center; gap:7px; min-height:42px; border-radius:9px; padding:8px 13px; color:#d2ddd4; text-decoration:none; font-size:14px; font-weight:700; white-space:nowrap; }
+    .top-nav a:hover { background:#263a32; }
+    .top-nav a[aria-current='page'] { background:#304940; color:#fffefa; }
+    .top-nav .icon { width:17px; height:17px; }
     main { padding-top:31px; }
     .hero { position:relative; isolation:isolate; overflow:hidden; border-radius:22px; background:#20382e; color:#f9f7ee; padding:38px 42px 40px; min-height:257px; }
     .hero::after { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, #20382e 23%, #20382e00 82%); }
@@ -74,7 +78,52 @@
     .game h3 { margin:3px 0 0; font-size:17px; letter-spacing:-.025em; overflow-wrap:anywhere; }
     .game p { margin:4px 0 0; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; }
     .game-actions { display:flex; gap:3px; }
+    .game-actions .button { min-height:39px; }
     .icon-button { display:grid; place-items:center; border:0; border-radius:8px; color:var(--muted); background:transparent; height:39px; width:39px; }
+    .calendar { --planned-bg:#fcebd3; --planned-ink:#744516; --seen-bg:#dceee3; --seen-ink:#24513e; }
+    .calendar-hero { min-height:0; padding-block:28px; display:flex; align-items:end; justify-content:space-between; gap:20px; }
+    .calendar-hero h1 { font-size:clamp(39px, 5.8vw, 68px); }
+    .calendar-hero p { margin:10px 0 0; }
+    .calendar-panel { margin-top:17px; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper); }
+    .calendar-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px; }
+    .calendar-month { display:flex; align-items:center; gap:10px; }
+    .calendar-month h2 { margin:0; font-size:clamp(21px, 3vw, 30px); }
+    .month-actions { display:flex; gap:4px; align-items:center; }
+    .month-actions button { min-height:37px; }
+    .month-actions button:disabled { opacity:.4; cursor:default; }
+    .calendar-key { display:flex; align-items:center; gap:6px; }
+    .status-chip { display:inline-flex; align-items:center; gap:6px; width:max-content; border-radius:6px; padding:4px 7px; background:var(--seen-bg); color:var(--seen-ink); font-size:12px; font-weight:750; }
+    .status-chip::before, .calendar-event::before { content:''; width:6px; height:6px; flex:none; border-radius:50%; background:currentColor; }
+    .status-chip.planned, .calendar-event.planned { background:var(--planned-bg); color:var(--planned-ink); }
+    .calendar-weekdays, .calendar-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
+    .calendar-weekdays { background:#eeefe7; border-top:1px solid var(--line); }
+    .calendar-weekdays span { color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.09em; text-align:center; text-transform:uppercase; padding:9px 2px; }
+    .calendar-day { display:flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; min-height:103px; padding:6px; border:0; border-top:1px solid var(--line); border-right:1px solid var(--line); background:transparent; color:var(--ink); text-align:left; }
+    .calendar-day:nth-child(7n) { border-right:0; }
+    .calendar-day:last-child { border-bottom-right-radius:16px; }
+    .calendar-day:nth-last-child(7) { border-bottom-left-radius:16px; }
+    .calendar-day:hover:not(:disabled) { background:#f2f4eb; }
+    .calendar-day[aria-pressed='true'] { box-shadow:inset 0 0 0 2px #426956; background:#eff4ec; }
+    .calendar-day:focus-visible { outline-offset:-4px; }
+    .calendar-day.outside-month { color:#737b73; background:#f8f8f2; }
+    .calendar-day:disabled { cursor:default; }
+    .day-number { display:grid; place-items:center; min-width:25px; height:25px; border-radius:50%; font-size:13px; font-weight:760; }
+    .calendar-day[aria-current='date'] .day-number { background:var(--forest); color:#fffefa; }
+    .calendar-event { display:flex; align-items:center; gap:4px; width:100%; max-width:100%; overflow:hidden; border-radius:5px; padding:3px 5px; background:var(--seen-bg); color:var(--seen-ink); font-size:11px; font-weight:740; }
+    .calendar-event span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .extra-events { padding-left:4px; color:var(--muted); font-size:11px; font-weight:750; }
+    .day-agenda { margin-top:23px; }
+    .day-agenda .section-head { align-items:center; }
+    .day-agenda h2 { font-size:clamp(22px, 3vw, 31px); }
+    .day-agenda .empty { min-height:100px; }
+    .day-agenda .empty p { margin:0; }
+    .day-agenda .status-chip { margin-bottom:4px; }
+    .watch-choices { display:grid; gap:8px; padding:0; margin:0 0 14px; border:0; }
+    .watch-choice { display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:9px; padding:10px; cursor:pointer; }
+    .watch-choice:has(input:checked) { border-color:#426956; background:#eff4ec; }
+    .watch-choice input { accent-color:#315244; }
+    .watch-choice strong, .watch-choice small { display:block; }
+    .watch-choice small { color:var(--muted); }
     footer.wrap { margin-top:28px; padding:16px 0 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
     .footer-label { font-size:10px; letter-spacing:.15em; font-weight:800; text-transform:uppercase; }
     dialog { color:var(--ink); width:min(520px, calc(100% - 28px)); max-height:calc(100% - 28px); padding:23px; border:1px solid var(--line); border-radius:18px; background:var(--paper); box-shadow:0 20px 80px #08120e45; }
@@ -109,6 +158,17 @@
       .game { padding:11px; gap:8px; }
       .game-actions { gap:0; }
       .game-actions .icon-button { width:35px; }
+      .top-nav a { font-size:12px; padding-inline:9px; gap:4px; }
+      .top-nav .icon { width:14px; height:14px; }
+      .calendar-hero { align-items:start; flex-direction:column; gap:15px; }
+      .calendar-head { padding:11px; }
+      .calendar-day { min-height:53px; padding:3px; gap:2px; }
+      .day-number { min-width:22px; height:22px; font-size:12px; }
+      .calendar-event { width:18px; height:7px; justify-content:center; padding:0; margin-left:2px; }
+      .calendar-event::before { width:4px; height:4px; }
+      .calendar-event span { display:none; }
+      .extra-events { font-size:9px; }
+      .game.planned .game-actions { grid-column:1/-1; justify-content:flex-end; }
     }
     @media (max-width:355px) {
       .stat { justify-content:center; }
@@ -131,13 +191,20 @@
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 6 4 4m-13 9 4.5-1 10-10a2.8 2.8 0 0 0-4-4l-10 10L5 19Z"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 10h16m-12 4h2m4 0h2m-8 3h2"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
   </svg>
   <header class="topbar"><div class="wrap">
     <div class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Seen It.</div>
-    <span class="top-label">Personal game log</span>
+    <nav class="top-nav" aria-label="Main navigation">
+      <a href="#log" id="log-link" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-log"/></svg>Watch log</a>
+      <a href="#calendar" id="calendar-link"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Calendar</a>
+    </nav>
   </div></header>
 
   <main class="wrap">
+    <div id="log-view">
     <section class="hero" aria-labelledby="hero-title">
       <svg class="field-art" viewBox="0 0 580 320" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <rect x="26" y="35" width="522" height="250" rx="65"/><rect x="34" y="43" width="506" height="234" rx="57"/>
@@ -184,6 +251,36 @@
         <button class="button secondary" type="button" id="empty-action">Log your first game</button>
       </div></div>
     </section>
+    </div>
+
+    <section class="calendar" id="calendar-view" aria-labelledby="calendar-title" hidden>
+      <div class="hero calendar-hero">
+        <div>
+          <span class="eyebrow"><span class="eyebrow-dot"></span>Hockey &amp; Soccer</span>
+          <h1 id="calendar-title">Game calendar</h1>
+          <p>See what’s coming up and when you watched each game.</p>
+        </div>
+        <button class="button" type="button" id="plan-game"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Plan a game</button>
+      </div>
+      <div class="calendar-panel">
+        <div class="calendar-head">
+          <div class="calendar-month"><h2 id="calendar-month" aria-live="polite"></h2></div>
+          <div class="calendar-key" aria-label="Calendar colors"><span class="status-chip planned">Planned</span><span class="status-chip">Watched</span></div>
+          <div class="month-actions" aria-label="Change month">
+            <button class="button secondary" type="button" id="calendar-today">Today</button>
+            <button class="icon-button" type="button" id="calendar-prev" aria-label="Previous month"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button class="icon-button" type="button" id="calendar-next" aria-label="Next month"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+          </div>
+        </div>
+        <div class="calendar-weekdays" id="calendar-weekdays" aria-hidden="true"></div>
+        <div class="calendar-grid" id="calendar-grid" role="group" aria-label="Days of the month"></div>
+      </div>
+      <section class="day-agenda" aria-labelledby="agenda-title">
+        <div class="section-head"><div><span class="eyebrow">Selected day</span><h2 id="agenda-title" aria-live="polite"></h2></div></div>
+        <ul class="games" id="day-games" aria-label="Games on the selected day" hidden></ul>
+        <div class="empty" id="day-empty"><p id="day-empty-copy">No games on this day.</p></div>
+      </section>
+    </section>
   </main>
 
   <footer class="wrap"><span class="footer-label">Seen It. / Game Log</span><span id="sync-status" role="status">Connecting to your account…</span></footer>
@@ -192,7 +289,7 @@
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="game-form">
       <div class="dialog-head">
-        <div><h2 id="editor-title">Log a game</h2><p>Use the date the game was played to tell rematches apart.</p></div>
+        <div><h2 id="editor-title">Log a game</h2><p id="editor-copy">Use the date the game was played to tell rematches apart.</p></div>
         <button class="icon-button" type="button" data-close="editor" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
       <div class="form-grid">
@@ -201,10 +298,29 @@
         <label>Team 1<input name="team1" maxlength="80" placeholder="e.g. Maple Leafs" required></label>
         <label>Team 2<input name="team2" maxlength="80" placeholder="e.g. Canadiens" required></label>
         <label class="span">Game date<input type="date" name="date" min="1800-01-01" max="9999-12-31" required></label>
+        <label class="span" id="editor-planned-on" hidden><span>Plan to watch on <span class="optional">(optional)</span></span><input type="date" name="plannedOn" min="1800-01-01" max="9999-12-31" aria-describedby="planned-on-hint" disabled><span class="optional" id="planned-on-hint">Leave blank to use the game date.</span></label>
+        <label class="span" id="editor-watched-on" hidden>Date watched<input type="date" name="watchedOn" min="1800-01-01" max="9999-12-31" disabled></label>
         <label class="span"><span>Notes <span class="optional">(optional)</span></span><textarea name="notes" rows="2" maxlength="500" placeholder="A moment you want to remember…"></textarea></label>
       </div>
       <p id="form-notice" class="notice" role="alert" hidden></p>
       <div class="dialog-actions"><button class="button secondary" type="button" data-close="editor">Cancel</button><button class="button" type="submit">Save watched game</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="seen-dialog" aria-labelledby="seen-title">
+    <form id="seen-form">
+      <div class="dialog-head">
+        <div><h2 id="seen-title">Mark as seen</h2><p id="seen-matchup"></p></div>
+        <button class="icon-button" type="button" data-close="seen-dialog" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <fieldset class="watch-choices">
+        <legend class="visually-hidden">When did you watch?</legend>
+        <label class="watch-choice"><input type="radio" name="mode" value="live" checked autofocus><span><strong>Watched live</strong><small id="seen-live-date"></small></span></label>
+        <label class="watch-choice"><input type="radio" name="mode" value="replay"><span><strong>Watched later</strong><small>Choose the date you watched it.</small></span></label>
+      </fieldset>
+      <div class="form-grid" id="seen-date-row" hidden><label class="span">Date watched<input type="date" name="watchedOn" max="9999-12-31" required disabled></label></div>
+      <p class="notice" id="seen-notice" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button secondary" type="button" data-close="seen-dialog">Cancel</button><button class="button" type="submit">Mark as seen</button></div>
     </form>
   </dialog>
 
@@ -214,6 +330,6 @@
     <form method="dialog" class="dialog-actions"><button class="button secondary" value="cancel" autofocus>Cancel</button><button class="button danger" value="remove">Remove game</button></form>
   </dialog>
 
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </body>
 </html>
