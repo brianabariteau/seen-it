@@ -6,6 +6,9 @@ const leagues = {
   Soccer: ['Premier League', 'UEFA Champions League', 'FIFA World Cup', 'MLS', 'Canadian Premier League', 'La Liga', 'Liga MX', 'NWSL'],
 };
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' });
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
 const $ = (selector) => document.querySelector(selector);
 const editor = $('#editor');
 const form = $('#game-form');
@@ -15,12 +18,19 @@ const gameList = $('#games');
 const backup = $('#backup');
 const backupFile = $('#backup-file');
 const deleteDialog = $('#delete-dialog');
+const seenDialog = $('#seen-dialog');
+const seenForm = $('#seen-form');
+const calendar = $('#calendar-view');
+const calendarGrid = $('#calendar-grid');
 const filters = [...document.querySelectorAll('[data-sport]')];
 
 let games = [];
 let activeSport = 'all';
 let editingGame = null;
+let editorStatus = 'watched';
 let deletingGame = null;
+let seeingGame = null;
+let selectedDay = todayDate();
 let toastTimer;
 let loading = false;
 let writing = false;
@@ -29,7 +39,7 @@ let failed = false;
 let writeVersion = 0;
 
 function decodeBackup(value) {
-  if (value?.version !== 1 || !Array.isArray(value.games)) throw new Error('Choose a Seen It backup file.');
+  if (![1, 2].includes(value?.version) || !Array.isArray(value.games)) throw new Error('Choose a Seen It backup file.');
   const decoded = value.games.map(game => readGame(game?.sport === 'Football' ? { ...game, sport: 'Soccer' } : game));
   if (new Set(decoded.map(game => game.id)).size !== decoded.length) throw new Error('This backup contains duplicate IDs.');
   return decoded;
@@ -39,7 +49,7 @@ async function requestGames(path = '/api/games', body) {
   const options = body === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   };
-  const response = await fetch(path, options);
+  const response = await fetch(`${path}?view=all`, options);
   if (!response.headers.get('Content-Type')?.includes('application/json')) {
     throw new Error('Could not reach your synced log. Reload the page and try again.');
   }
@@ -92,7 +102,20 @@ async function migrateBrowserLog() {
 }
 
 function displayDate(date) {
-  return dateFormat.format(new Date(`${date}T00:00:00Z`));
+  return dateFormat.format(utcDate(date));
+}
+
+function utcDate(date) {
+  return new Date(`${date}T00:00:00Z`);
+}
+
+function todayDate() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function calendarDate(game) {
+  return game.watchedOn ?? game.plannedOn ?? game.date;
 }
 
 function matchup(game) {
@@ -103,7 +126,8 @@ function matchesFilter(game) {
   if (activeSport !== 'all' && game.sport !== activeSport) return false;
   const query = normalize(search.value);
   if (!query) return true;
-  const haystack = normalize([matchup(game), game.sport, game.league, game.date, displayDate(game.date), game.notes].join(' '));
+  const watchDate = game.watchedOn ? `${game.watchedOn} ${displayDate(game.watchedOn)}` : '';
+  const haystack = normalize([matchup(game), game.sport, game.league, game.date, displayDate(game.date), watchDate, game.notes].join(' '));
   return query.split(' ').every(word => haystack.includes(word));
 }
 
@@ -135,34 +159,47 @@ function gameAction(label, glyph, game, action) {
   return button;
 }
 
-function gameRow(game) {
-  const row = node('li', 'game');
+function gameRow(game, inCalendar = false) {
+  const planned = game.status === 'planned';
+  const row = node('li', planned ? 'game planned' : 'game');
   const mark = node('span', 'stat-icon');
   mark.append(icon(game.sport === 'Hockey' ? 'puck' : 'ball'));
   const details = node('div');
-  const meta = node('div', 'game-meta', `${game.sport} · ${game.league} ·`);
+  const showPlayed = game.status === 'replay' || (planned && game.plannedOn && game.plannedOn !== game.date);
+  const meta = node('div', 'game-meta', `${game.sport} · ${game.league} ·${showPlayed ? ' Game date' : ''}`);
   const date = node('time', null, displayDate(game.date));
   date.dateTime = game.date;
   meta.append(date);
+  if (inCalendar) details.append(node('span', planned ? 'status-chip planned' : 'status-chip', planned ? 'Planned' : 'Watched'));
   details.append(meta, node('h3', null, matchup(game)));
+  if (game.status === 'live') details.append(node('p', null, 'Watched live'));
+  if (game.status === 'replay') details.append(node('p', null, `Watched later · ${displayDate(game.watchedOn)}`));
   if (game.notes) details.append(node('p', null, game.notes));
   const actions = node('div', 'game-actions');
+  if (planned) {
+    const seen = node('button', 'button', 'Mark as seen');
+    seen.type = 'button';
+    seen.setAttribute('aria-label', `Mark as seen: ${matchup(game)}`);
+    seen.addEventListener('click', () => openSeen(game));
+    actions.append(seen);
+  }
   actions.append(gameAction('Edit', 'edit', game, openEditor), gameAction('Remove', 'trash', game, confirmDelete));
   row.append(mark, details, actions);
   return row;
 }
 
 function render() {
-  const hockey = games.filter(game => game.sport === 'Hockey').length;
-  $('#count-all').textContent = games.length;
+  const watched = games.filter(game => game.status !== 'planned');
+  const hockey = watched.filter(game => game.sport === 'Hockey').length;
+  $('#count-all').textContent = watched.length;
   $('#count-hockey').textContent = hockey;
-  $('#count-soccer').textContent = games.length - hockey;
+  $('#count-soccer').textContent = watched.length - hockey;
   for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.sport === activeSport));
-  const visible = games.filter(matchesFilter).sort((first, second) => second.date.localeCompare(first.date));
-  gameList.replaceChildren(...visible.map(gameRow));
+  const visible = watched.filter(matchesFilter).sort((first, second) => calendarDate(second).localeCompare(calendarDate(first)));
+  gameList.replaceChildren(...visible.map(game => gameRow(game)));
   gameList.hidden = visible.length === 0;
   $('#empty').hidden = visible.length !== 0;
-  const hasGames = games.length > 0;
+  const hasGames = watched.length > 0;
   if (!ready) {
     $('#empty-title').textContent = failed ? 'Could not load your watch history' : 'Loading your watch history';
     $('#empty-copy').textContent = failed ? 'Check your connection and try again.' : 'Connecting to your account…';
@@ -175,6 +212,94 @@ function render() {
     $('#empty-action').hidden = false;
   }
   $('#result-count').textContent = `${visible.length} ${visible.length === 1 ? 'game' : 'games'} shown`;
+  if (!calendar.hidden) renderCalendar();
+}
+
+function renderCalendar() {
+  const first = utcDate(`${selectedDay.slice(0, 7)}-01`);
+  const year = first.getUTCFullYear();
+  const month = first.getUTCMonth();
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const offset = first.getUTCDay();
+  const cells = Math.ceil((days + offset) / 7) * 7;
+  const today = todayDate();
+  const focusDay = document.activeElement?.dataset.day;
+  const byDate = new Map();
+  for (const game of games) {
+    const date = calendarDate(game);
+    if (!byDate.has(date)) byDate.set(date, []);
+    byDate.get(date).push(game);
+  }
+  $('#calendar-month').textContent = monthFormat.format(first);
+  $('#calendar-prev').disabled = year === 1800 && month === 0;
+  $('#calendar-next').disabled = year === 9999 && month === 11;
+  const buttons = [];
+  for (let i = 0; i < cells; i++) {
+    const day = i - offset + 1;
+    if (day < 1 || day > days) {
+      const blank = node('div', 'calendar-day outside-month');
+      blank.setAttribute('aria-hidden', 'true');
+      buttons.push(blank);
+      continue;
+    }
+    const date = `${selectedDay.slice(0, 7)}-${String(day).padStart(2, '0')}`;
+    const entries = byDate.get(date) ?? [];
+    const planned = entries.filter(game => game.status === 'planned').length;
+    const button = node('button', 'calendar-day');
+    button.type = 'button';
+    button.dataset.day = date;
+    button.tabIndex = date === selectedDay ? 0 : -1;
+    button.setAttribute('aria-pressed', String(date === selectedDay));
+    const counts = entries.length ? `, ${planned} planned, ${entries.length - planned} watched` : '';
+    button.setAttribute('aria-label', `${dayFormat.format(utcDate(date))}${counts}`);
+    if (date === today) button.setAttribute('aria-current', 'date');
+    button.append(node('span', 'day-number', String(day)));
+    for (const game of entries.slice(0, 2)) {
+      const event = node('span', game.status === 'planned' ? 'calendar-event planned' : 'calendar-event');
+      event.title = `${game.status === 'planned' ? 'Planned' : 'Watched'} · ${matchup(game)}`;
+      event.append(node('span', null, matchup(game)));
+      button.append(event);
+    }
+    if (entries.length > 2) button.append(node('span', 'extra-events', `+${entries.length - 2}`));
+    buttons.push(button);
+  }
+  calendarGrid.replaceChildren(...buttons);
+  if (focusDay) focusCalendarDay();
+  $('#agenda-title').textContent = dayFormat.format(utcDate(selectedDay));
+  const selected = byDate.get(selectedDay) ?? [];
+  const dayGames = $('#day-games');
+  dayGames.replaceChildren(...selected.map(game => gameRow(game, true)));
+  dayGames.hidden = selected.length === 0;
+  $('#day-empty').hidden = selected.length > 0;
+  $('#day-empty-copy').textContent = ready ? 'No games on this day.'
+    : failed ? 'Could not load your calendar. Reload to try again.' : 'Loading your games…';
+}
+
+function focusCalendarDay() {
+  calendarGrid.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+}
+
+function selectDay(date, focus = false) {
+  selectedDay = date;
+  renderCalendar();
+  if (focus) focusCalendarDay();
+}
+
+function changeMonth(amount) {
+  const date = utcDate(`${selectedDay.slice(0, 7)}-01`);
+  date.setUTCMonth(date.getUTCMonth() + amount);
+  const next = date.toISOString().slice(0, 10);
+  if (validDate(next)) selectDay(next);
+}
+
+function routeView() {
+  const showCalendar = location.hash === '#calendar';
+  calendar.hidden = !showCalendar;
+  $('#log-view').hidden = showCalendar;
+  $('#calendar-link').toggleAttribute('aria-current', showCalendar);
+  $('#log-link').toggleAttribute('aria-current', !showCalendar);
+  $(showCalendar ? '#calendar-link' : '#log-link').setAttribute('aria-current', 'page');
+  if (showCalendar) renderCalendar();
 }
 
 function resetFilters() {
@@ -189,22 +314,38 @@ function updateLeagueOptions() {
   fields.team2.placeholder = fields.sport.value === 'Hockey' ? 'e.g. Canadiens' : 'Enter an opponent';
 }
 
-function showNotice(message) {
-  const notice = $('#form-notice');
+function showNotice(message, selector = '#form-notice') {
+  const notice = $(selector);
   notice.textContent = message;
   notice.hidden = !message;
 }
 
-function openEditor(game) {
+function openEditor(game, plan = false) {
   if (writing) return;
   if (!ready) { toast('Connect to your account before logging a game.'); void refresh(); return; }
   form.reset();
   editingGame = game ?? null;
-  $('#editor-title').textContent = game ? 'Edit watched game' : 'Log a game';
+  editorStatus = game?.status ?? (plan ? 'planned' : 'watched');
+  const planned = editorStatus === 'planned';
+  $('#editor-title').textContent = planned ? (game ? 'Edit planned game' : 'Plan a game') : (game ? 'Edit watched game' : 'Log a game');
+  $('#editor-copy').textContent = planned ? 'Enter the date the game is scheduled to be played.' : 'Use the date the game was played to tell rematches apart.';
+  form.querySelector('[type="submit"]').textContent = planned ? 'Save planned game' : 'Save watched game';
   fields.sport.value = game?.sport ?? (activeSport === 'Soccer' ? 'Soccer' : 'Hockey');
   if (game) {
     for (const key of ['league', 'team1', 'team2', 'date', 'notes']) fields[key].value = game[key];
+  } else if (planned) {
+    fields.date.value = selectedDay;
   }
+  const replay = editorStatus === 'replay';
+  $('#editor-watched-on').hidden = !replay;
+  fields.watchedOn.disabled = !replay;
+  fields.watchedOn.required = replay;
+  fields.watchedOn.value = game?.watchedOn ?? '';
+  fields.watchedOn.min = fields.date.value || '1800-01-01';
+  $('#editor-planned-on').hidden = !planned;
+  fields.plannedOn.disabled = !planned;
+  fields.plannedOn.value = game?.plannedOn ?? '';
+  fields.plannedOn.min = fields.watchedOn.min;
   updateLeagueOptions();
   showNotice('');
   editor.showModal();
@@ -226,29 +367,71 @@ function confirmDelete(game) {
   deleteDialog.showModal();
 }
 
+function openSeen(game) {
+  if (writing) return;
+  seeingGame = game;
+  seenForm.reset();
+  $('#seen-matchup').textContent = matchup(game);
+  $('#seen-live-date').textContent = displayDate(game.date);
+  seenForm.elements.watchedOn.min = game.date;
+  seenForm.elements.watchedOn.value = todayDate() >= game.date ? todayDate() : game.date;
+  updateSeenMode();
+  seenDialog.showModal();
+}
+
+function updateSeenMode() {
+  const replay = seenForm.elements.mode.value === 'replay';
+  $('#seen-date-row').hidden = !replay;
+  seenForm.elements.watchedOn.disabled = !replay;
+  showNotice('', '#seen-notice');
+}
+
 for (const button of document.querySelectorAll('[data-add]')) button.addEventListener('click', () => openEditor());
+$('#plan-game').addEventListener('click', () => openEditor(null, true));
+$('#calendar-prev').addEventListener('click', () => changeMonth(-1));
+$('#calendar-next').addEventListener('click', () => changeMonth(1));
+$('#calendar-today').addEventListener('click', () => selectDay(todayDate()));
+calendarGrid.addEventListener('click', event => {
+  const day = event.target.closest('[data-day]');
+  if (day) selectDay(day.dataset.day, true);
+});
+calendarGrid.addEventListener('keydown', event => {
+  const offsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+  if (!Object.hasOwn(offsets, event.key)) return;
+  event.preventDefault();
+  const date = utcDate(selectedDay);
+  date.setUTCDate(date.getUTCDate() + offsets[event.key]);
+  const next = date.toISOString().slice(0, 10);
+  if (validDate(next)) selectDay(next, true);
+});
 for (const button of document.querySelectorAll('[data-close]')) {
-  button.addEventListener('click', () => { if (!writing) editor.close(); });
+  button.addEventListener('click', () => { if (!writing) document.getElementById(button.dataset.close).close(); });
 }
 editor.addEventListener('cancel', event => { if (writing) event.preventDefault(); });
+seenDialog.addEventListener('cancel', event => { if (writing) event.preventDefault(); });
+seenForm.addEventListener('input', updateSeenMode);
 for (const button of filters) button.addEventListener('click', () => { activeSport = button.dataset.sport; render(); });
 search.addEventListener('input', render);
 $('#empty-action').addEventListener('click', () => {
   if (!ready) { void refresh(); return; }
-  if (!games.length) { openEditor(); return; }
+  if (!games.some(game => game.status !== 'planned')) { openEditor(); return; }
   resetFilters();
   render();
   search.focus();
 });
 form.addEventListener('input', () => showNotice(''));
 fields.sport.addEventListener('change', updateLeagueOptions);
+fields.date.addEventListener('change', () => {
+  fields.watchedOn.min = fields.date.value || '1800-01-01';
+  fields.plannedOn.min = fields.watchedOn.min;
+});
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (writing) return;
   let game;
   try {
-    game = readGame({ ...Object.fromEntries(new FormData(form)), id: editingGame?.id ?? crypto.randomUUID() });
+    game = readGame({ ...Object.fromEntries(new FormData(form)), id: editingGame?.id ?? crypto.randomUUID(), status: editorStatus });
   } catch (error) {
     showNotice(error.message);
     return;
@@ -259,13 +442,42 @@ form.addEventListener('submit', async event => {
     const { games: next } = await writeGames(() => requestGames('/api/games', {
       action: editingGame ? 'edit' : 'create', game, revision: editingGame?.revision,
     }));
-    if (!matchesFilter(game)) resetFilters();
+    if (game.status !== 'planned' && !matchesFilter(game)) resetFilters();
+    if (!calendar.hidden) selectedDay = calendarDate(game);
     displaySyncedGames(next);
     editor.close();
-    toast(editingGame ? 'Watched game updated.' : 'Game logged as watched.');
-    $('[data-add]').focus();
+    toast(editingGame ? 'Game updated.' : game.status === 'planned' ? 'Game added to your calendar.' : 'Game logged as watched.');
+    if (calendar.hidden) $('[data-add]').focus();
+    else focusCalendarDay();
   } catch (error) {
-    showNotice(error.status === 409 ? error.message : 'Could not save the game. Check your connection and try again.');
+    showNotice(error.status === 400 || error.status === 409 ? error.message : 'Could not save the game. Check your connection and try again.');
+    if (error.status === 409) void refresh();
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+seenForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (writing) return;
+  let game;
+  try {
+    game = readGame({ ...seeingGame, status: seenForm.elements.mode.value, watchedOn: seenForm.elements.watchedOn.value });
+  } catch (error) {
+    showNotice(error.message, '#seen-notice');
+    return;
+  }
+  const submit = seenForm.querySelector('[type="submit"]');
+  submit.disabled = true;
+  try {
+    const { games: next } = await writeGames(() => requestGames('/api/games', { action: 'edit', game, revision: seeingGame.revision }));
+    selectedDay = calendarDate(game);
+    displaySyncedGames(next);
+    seenDialog.close();
+    focusCalendarDay();
+    toast(`Marked as watched on ${displayDate(selectedDay)}.`);
+  } catch (error) {
+    showNotice(error.status === 409 ? error.message : 'Could not mark the game as seen. Try again.', '#seen-notice');
     if (error.status === 409) void refresh();
   } finally {
     submit.disabled = false;
@@ -280,7 +492,8 @@ deleteDialog.addEventListener('close', async () => {
     }));
     displaySyncedGames(next);
     toast('Game removed from your log.');
-    search.focus();
+    if (calendar.hidden) search.focus();
+    else focusCalendarDay();
   } catch (error) {
     toast(error.status === 409 ? error.message : 'Could not remove the game. Try again.');
     if (error.status === 409) void refresh();
@@ -291,7 +504,7 @@ $('#export').addEventListener('click', () => {
   backup.open = false;
   try {
     if (!ready) { toast('Load your game log before exporting it.'); return; }
-    const contents = JSON.stringify({ version: 1, games: games.map(readGame) }, null, 2);
+    const contents = JSON.stringify({ version: 2, games: games.map(readGame) }, null, 2);
     const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
     const link = node('a');
     link.href = url;
@@ -353,5 +566,11 @@ async function refresh() {
 
 window.addEventListener('focus', refresh);
 window.addEventListener('online', refresh);
+window.addEventListener('hashchange', routeView);
+for (let day = 1; day <= 7; day++) {
+  // January 1, 2023 was a Sunday.
+  $('#calendar-weekdays').append(node('span', null, weekdayFormat.format(new Date(Date.UTC(2023, 0, day)))));
+}
+routeView();
 render();
 void refresh();
