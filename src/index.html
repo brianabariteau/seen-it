@@ -124,6 +124,29 @@
     .watch-choice input { accent-color:#315244; }
     .watch-choice strong, .watch-choice small { display:block; }
     .watch-choice small { color:var(--muted); }
+    .catalog-toolbar { display:flex; gap:12px; flex-wrap:wrap; padding:14px 16px; margin:16px 0; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper); }
+    .catalog-toolbar label { display:grid; gap:5px; min-width:155px; font-size:13px; font-weight:700; }
+    .catalog-toolbar select { min-height:40px; border:1px solid var(--line); border-radius:8px; padding:7px 9px; background:white; color:var(--ink); }
+    .catalog-columns { display:grid; grid-template-columns:1fr 1fr; gap:17px; align-items:start; }
+    .catalog-panel { min-width:0; border:1px solid var(--line); border-radius:var(--radius); background:var(--paper); padding:16px; }
+    .catalog-panel h2 { font-size:clamp(24px, 3.5vw, 31px); }
+    .catalog-panel .section-head { align-items:center; }
+    .catalog-panel .empty { min-height:110px; }
+    .catalog-panel .empty p { margin:0; }
+    .catalog-list { list-style:none; margin:0; padding:0; }
+    .catalog-item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+    .catalog-item h3 { font-size:15px; margin:0; overflow-wrap:anywhere; }
+    .catalog-item p, .catalog-hint { margin:3px 0 0; color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+    .catalog-item .icon-button { flex:none; }
+    .picker-bar { display:flex; align-items:center; gap:8px; justify-content:space-between; flex-wrap:wrap; }
+    .picker-bar .button { min-height:34px; padding:5px 9px; font-size:12px; }
+    .form-grid .checkbox-label, .checkbox-label { display:flex; align-items:center; gap:7px; }
+    .form-grid input[type='checkbox'] { width:auto; min-height:0; accent-color:#315244; }
+    .catalog-memberships { margin:0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+    .catalog-memberships legend { padding:0 4px; font-size:13px; font-weight:700; }
+    .catalog-memberships > div { display:grid; gap:7px; max-height:170px; overflow:auto; }
+    .catalog-editor-actions { flex-wrap:wrap; }
+    .catalog-editor-actions .remove-catalog { margin-right:auto; }
     footer.wrap { margin-top:28px; padding:16px 0 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
     .footer-label { font-size:10px; letter-spacing:.15em; font-weight:800; text-transform:uppercase; }
     dialog { color:var(--ink); width:min(520px, calc(100% - 28px)); max-height:calc(100% - 28px); padding:23px; border:1px solid var(--line); border-radius:18px; background:var(--paper); box-shadow:0 20px 80px #08120e45; }
@@ -169,6 +192,13 @@
       .calendar-event span { display:none; }
       .extra-events { font-size:9px; }
       .game.planned .game-actions { grid-column:1/-1; justify-content:flex-end; }
+      .catalog-columns { grid-template-columns:1fr; }
+      .catalog-toolbar label { min-width:0; flex:1 1 125px; }
+    }
+    @media (max-width:450px) {
+      .topbar .wrap { flex-wrap:wrap; gap:4px 10px; padding-block:7px; }
+      .top-nav { flex:1 1 auto; justify-content:flex-end; }
+      .top-nav .icon { display:none; }
     }
     @media (max-width:355px) {
       .stat { justify-content:center; }
@@ -194,12 +224,14 @@
     <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4m8-4v4M4 10h16m-12 4h2m4 0h2m-8 3h2"/></symbol>
     <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="i-teams" viewBox="0 0 24 24"><path d="M8 4h8l4 4v6c0 3-4 6-8 7-4-1-8-4-8-7V8l4-4Z"/><path d="M9 11h6m-3-3v6"/></symbol>
   </svg>
   <header class="topbar"><div class="wrap">
     <div class="brand"><span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span>Seen It.</div>
     <nav class="top-nav" aria-label="Main navigation">
       <a href="#log" id="log-link" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-log"/></svg>Watch log</a>
       <a href="#calendar" id="calendar-link"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Calendar</a>
+      <a href="#teams" id="catalog-link"><svg class="icon" aria-hidden="true"><use href="#i-teams"/></svg>Teams &amp; Leagues</a>
     </nav>
   </div></header>
 
@@ -281,6 +313,30 @@
         <div class="empty" id="day-empty"><p id="day-empty-copy">No games on this day.</p></div>
       </section>
     </section>
+    <section id="catalog-view" aria-labelledby="catalog-title" hidden>
+      <div class="hero calendar-hero"><div>
+        <span class="eyebrow"><span class="eyebrow-dot"></span>Hockey &amp; Soccer</span>
+        <h1 id="catalog-title">Teams &amp; leagues</h1>
+        <p>Save the teams and competitions you follow, then pick them when you log or plan a game.</p>
+      </div></div>
+      <div class="catalog-toolbar">
+        <label>Sport<select id="catalog-sport"><option>Soccer</option><option>Hockey</option></select></label>
+        <label>Country or region<select id="catalog-country"><option value="">All countries</option></select></label>
+      </div>
+      <p class="catalog-hint" id="catalog-status" role="status">Loading teams and leagues…</p>
+      <div class="catalog-columns">
+        <section class="catalog-panel" aria-labelledby="leagues-title">
+          <div class="section-head"><h2 id="leagues-title">Leagues</h2><button type="button" class="button" id="add-league">Add league</button></div>
+          <ul class="catalog-list" id="saved-leagues" aria-label="Saved leagues"></ul>
+          <div class="empty" id="leagues-empty"><p>Save a domestic league or an international competition.</p></div>
+        </section>
+        <section class="catalog-panel" aria-labelledby="teams-title">
+          <div class="section-head"><h2 id="teams-title">Teams</h2><button type="button" class="button" id="add-team">Add team</button></div>
+          <ul class="catalog-list" id="saved-teams" aria-label="Saved teams"></ul>
+          <div class="empty" id="teams-empty"><p>Save a team with its country and any domestic leagues it plays in.</p></div>
+        </section>
+      </div>
+    </section>
   </main>
 
   <footer class="wrap"><span class="footer-label">Seen It. / Game Log</span><span id="sync-status" role="status">Connecting to your account…</span></footer>
@@ -293,10 +349,19 @@
         <button class="icon-button" type="button" data-close="editor" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       </div>
       <div class="form-grid">
-        <label>Sport<select name="sport" autofocus><option>Hockey</option><option>Soccer</option></select></label>
-        <label>League<input name="league" maxlength="60" list="leagues" placeholder="e.g. NHL" required><datalist id="leagues"></datalist></label>
-        <label>Team 1<input name="team1" maxlength="80" placeholder="e.g. Maple Leafs" required></label>
-        <label>Team 2<input name="team2" maxlength="80" placeholder="e.g. Canadiens" required></label>
+        <label class="span">Sport<select name="sport" autofocus><option>Hockey</option><option>Soccer</option></select></label>
+        <div class="span picker-bar"><p class="catalog-hint" id="picker-hint"></p><button class="button secondary" type="button" id="picker-mode" hidden>Enter manually</button></div>
+        <div class="span form-grid" id="saved-picker" hidden>
+          <label>Country or region<select id="pick-country" required disabled></select></label>
+          <label>League<select id="pick-league" required disabled></select></label>
+          <label data-international hidden>Team 1 country<select id="pick-country-1" disabled></select></label>
+          <label data-international hidden>Team 2 country<select id="pick-country-2" disabled></select></label>
+          <label>Team 1<select id="pick-team-1" required disabled></select></label>
+          <label>Team 2<select id="pick-team-2" required disabled></select></label>
+        </div>
+        <label class="span" data-manual>League<input name="league" maxlength="60" list="leagues" placeholder="e.g. NHL" required><datalist id="leagues"></datalist></label>
+        <label data-manual>Team 1<input name="team1" maxlength="80" placeholder="e.g. Maple Leafs" required></label>
+        <label data-manual>Team 2<input name="team2" maxlength="80" placeholder="e.g. Canadiens" required></label>
         <label class="span">Game date<input type="date" name="date" min="1800-01-01" max="9999-12-31" required></label>
         <label class="span" id="editor-planned-on" hidden><span>Plan to watch on <span class="optional">(optional)</span></span><input type="date" name="plannedOn" min="1800-01-01" max="9999-12-31" aria-describedby="planned-on-hint" disabled><span class="optional" id="planned-on-hint">Leave blank to use the game date.</span></label>
         <label class="span" id="editor-watched-on" hidden>Date watched<input type="date" name="watchedOn" min="1800-01-01" max="9999-12-31" disabled></label>
@@ -304,6 +369,24 @@
       </div>
       <p id="form-notice" class="notice" role="alert" hidden></p>
       <div class="dialog-actions"><button class="button secondary" type="button" data-close="editor">Cancel</button><button class="button" type="submit">Save watched game</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="catalog-editor" aria-labelledby="catalog-editor-title">
+    <form id="catalog-form">
+      <div class="dialog-head">
+        <div><h2 id="catalog-editor-title">Add league</h2><p id="catalog-editor-copy"></p></div>
+        <button class="icon-button" type="button" data-catalog-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="form-grid">
+        <label class="span">Sport<select name="sport"><option>Soccer</option><option>Hockey</option></select></label>
+        <label class="span"><span id="catalog-name-label">League name</span><input name="name" required maxlength="80" autofocus></label>
+        <label class="span checkbox-label" id="catalog-international"><input type="checkbox" name="international"> International competition</label>
+        <label class="span" id="catalog-editor-country"><span id="catalog-country-label">Country or region</span><input name="country" list="known-countries" maxlength="80" required><datalist id="known-countries"></datalist></label>
+        <fieldset class="span catalog-memberships" id="catalog-memberships" hidden><legend>Domestic leagues (optional)</legend><div id="catalog-membership-options"></div></fieldset>
+      </div>
+      <p class="notice" id="catalog-notice" role="alert" hidden></p>
+      <div class="dialog-actions catalog-editor-actions"><button class="button danger remove-catalog" type="button" id="remove-catalog" hidden>Remove</button><button class="button secondary" type="button" data-catalog-close>Cancel</button><button class="button" type="submit">Save</button></div>
     </form>
   </dialog>
 
@@ -330,6 +413,6 @@
     <form method="dialog" class="dialog-actions"><button class="button secondary" value="cancel" autofocus>Cancel</button><button class="button danger" value="remove">Remove game</button></form>
   </dialog>
 
-  <script src="app.js?v=4" defer></script>
+  <script src="app.js?v=5" defer></script>
 </body>
 </html>
