@@ -294,12 +294,14 @@ function changeMonth(amount) {
 
 function routeView() {
   const showCalendar = location.hash === '#calendar';
+  const showCatalog = location.hash === '#teams';
   calendar.hidden = !showCalendar;
-  $('#log-view').hidden = showCalendar;
-  $('#calendar-link').toggleAttribute('aria-current', showCalendar);
-  $('#log-link').toggleAttribute('aria-current', !showCalendar);
-  $(showCalendar ? '#calendar-link' : '#log-link').setAttribute('aria-current', 'page');
+  $('#catalog-view').hidden = !showCatalog;
+  $('#log-view').hidden = showCalendar || showCatalog;
+  document.querySelector('.top-nav [aria-current]')?.removeAttribute('aria-current');
+  $(showCalendar ? '#calendar-link' : showCatalog ? '#catalog-link' : '#log-link').setAttribute('aria-current', 'page');
   if (showCalendar) renderCalendar();
+  if (showCatalog) { renderCatalog(); void refreshCatalog(); }
 }
 
 function resetFilters() {
@@ -347,6 +349,7 @@ function openEditor(game, plan = false) {
   fields.plannedOn.value = game?.plannedOn ?? '';
   fields.plannedOn.min = fields.watchedOn.min;
   updateLeagueOptions();
+  resetGamePicker(game);
   showNotice('');
   editor.showModal();
 }
@@ -431,7 +434,7 @@ form.addEventListener('submit', async event => {
   if (writing) return;
   let game;
   try {
-    game = readGame({ ...Object.fromEntries(new FormData(form)), id: editingGame?.id ?? crypto.randomUUID(), status: editorStatus });
+    game = readGame({ ...Object.fromEntries(new FormData(form)), ...gamePickerValues(), id: editingGame?.id ?? crypto.randomUUID(), status: editorStatus });
   } catch (error) {
     showNotice(error.message);
     return;
@@ -572,5 +575,6 @@ for (let day = 1; day <= 7; day++) {
   $('#calendar-weekdays').append(node('span', null, weekdayFormat.format(new Date(Date.UTC(2023, 0, day)))));
 }
 routeView();
+initCatalog();
 render();
 void refresh();
