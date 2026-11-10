@@ -25,12 +25,77 @@ async function conflict(db, owner, game) {
   return json({ error: 'This entry changed in another browser. Reopen it to see the latest version.' }, 409);
 }
 
+async function getCatalog(db, owner) {
+  const row = await db.prepare('SELECT revision, payload FROM team_catalogs WHERE owner_id = ?').bind(owner).first();
+  return row ? { ...JSON.parse(row.payload), revision: row.revision } : { leagues: [], teams: [], revision: 0 };
+}
+
+function catalogText(value, limit, label, optional = false) {
+  if (typeof value !== 'string') throw new Error(`Enter a valid ${label}.`);
+  const trimmed = value.trim();
+  if (trimmed.length > limit || (!normalize(trimmed) && !(optional && trimmed === ''))) {
+    throw new Error(`Enter a valid ${label}.`);
+  }
+  return trimmed;
+}
+
+function catalogEntry(entry, label, allowInternational = false) {
+  if (typeof entry?.id !== 'string' || !/^[\w-]{1,100}$/.test(entry.id) || !['Hockey', 'Soccer'].includes(entry.sport)) {
+    throw new Error(`Enter a valid ${label} and sport.`);
+  }
+  return {
+    id: entry.id, sport: entry.sport,
+    name: catalogText(entry.name, label === 'league' ? 60 : 80, `${label} name`),
+    country: catalogText(entry.country, 80, 'country or region', allowInternational),
+  };
+}
+
+function uniqueEntries(entries, label) {
+  const ids = new Set(entries.map(entry => entry.id));
+  const names = new Set(entries.map(entry => JSON.stringify([entry.sport, normalize(entry.country), normalize(entry.name)])));
+  if (ids.size !== entries.length || names.size !== entries.length) {
+    throw new Error(`A ${label} with that name is already saved for this country and sport.`);
+  }
+}
+
+async function saveCatalog(db, owner, input) {
+  if (!Number.isInteger(input?.revision) || input.revision < 0 || !Array.isArray(input.leagues) || !Array.isArray(input.teams)) {
+    return json({ error: 'The teams and leagues could not be read.' }, 400);
+  }
+  let catalog;
+  try {
+    const leagues = input.leagues.map(entry => catalogEntry(entry, 'league', true));
+    uniqueEntries(leagues, 'league');
+    const domestic = new Map(leagues.filter(league => league.country).map(league => [league.id, league]));
+    const teams = input.teams.map(entry => {
+      const team = catalogEntry(entry, 'team');
+      if (!Array.isArray(entry.leagueIds) || entry.leagueIds.some(id => domestic.get(id)?.sport !== team.sport)) {
+        throw new Error('Select domestic leagues for the same sport as the team.');
+      }
+      return { ...team, leagueIds: [...new Set(entry.leagueIds)] };
+    });
+    uniqueEntries(teams, 'team');
+    catalog = { leagues, teams };
+  } catch (error) {
+    return json({ error: error.message }, 400);
+  }
+  const payload = JSON.stringify(catalog);
+  const result = input.revision === 0
+    ? await db.prepare('INSERT INTO team_catalogs (owner_id, revision, payload) VALUES (?, 1, ?) ON CONFLICT DO NOTHING')
+      .bind(owner, payload).run()
+    : await db.prepare('UPDATE team_catalogs SET payload = ?, revision = revision + 1 WHERE owner_id = ? AND revision = ?')
+      .bind(payload, owner, input.revision).run();
+  if (!result.meta.changes) return json({ error: 'Your catalog changed in another browser. Reopen the entry and try again.' }, 409);
+  return json({ ...catalog, revision: input.revision + 1 });
+}
+
 async function handleGames(request, url, db, owner) {
   const includePlanned = url.searchParams.get('view') === 'all';
+  if (request.method === 'GET' && url.pathname === '/api/catalog') return json(await getCatalog(db, owner));
   if (request.method === 'GET' && url.pathname === '/api/games') {
     return json({ games: await gameList(db, owner, includePlanned) });
   }
-  if (request.method !== 'POST' || !['/api/games', '/api/games/import'].includes(url.pathname)) {
+  if (request.method !== 'POST' || !['/api/games', '/api/games/import', '/api/catalog'].includes(url.pathname)) {
     return json({ error: 'Route unavailable.' }, 404);
   }
   const origin = request.headers.get('Origin');
@@ -48,6 +113,8 @@ async function handleGames(request, url, db, owner) {
   } catch {
     return json({ error: 'This update could not be read.' }, 400);
   }
+
+  if (url.pathname === '/api/catalog') return saveCatalog(db, owner, input);
 
   if (url.pathname === '/api/games/import') {
     if (!Array.isArray(input?.games) || input.games.length < 1 || input.games.length > 50) {
