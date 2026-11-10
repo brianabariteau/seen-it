@@ -1,13 +1,13 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-const [html, shared, app, worker, hosting] = await Promise.all(
-  ['src/index.html', 'src/game-data.js', 'src/app.js', 'src/worker.js', '.openai/hosting.json']
+const [html, shared, catalog, app, worker, hosting] = await Promise.all(
+  ['src/index.html', 'src/game-data.js', 'src/catalog.js', 'src/app.js', 'src/worker.js', '.openai/hosting.json']
     .map(path => readFile(new URL(path, import.meta.url), 'utf8')),
 );
 
 const pages = {
   '/': { contentType: 'text/html; charset=utf-8', body: html },
-  '/app.js': { contentType: 'text/javascript; charset=utf-8', body: `${shared}\n${app}` },
+  '/app.js': { contentType: 'text/javascript; charset=utf-8', body: `${shared}\n${catalog}\n${app}` },
 };
 
 await mkdir(new URL('dist/server/', import.meta.url), { recursive: true });
